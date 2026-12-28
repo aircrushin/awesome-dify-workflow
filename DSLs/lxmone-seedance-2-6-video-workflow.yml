@@ -1,0 +1,219 @@
+{
+  "app": {
+    "description": "Generate AI videos with ByteDance Seedance 2.6 (up to 4K), Alibaba Wan 3.0, Kling 4.5, or MiniMax H3 inside Dify using the official wyun100/lxmone_video_api Marketplace plugin with idempotent async polling. Requires the lxmone_video_api plugin and your own lxmone.xyz API key.",
+    "icon": "🎬",
+    "icon_background": "#E0F2FE",
+    "mode": "workflow",
+    "name": "lxmone.xyz Seedance 2.6 AI Video Generator",
+    "use_icon_as_answer_icon": false
+  },
+  "kind": "app",
+  "version": "0.3.1",
+  "dependencies": [
+    {
+      "type": "marketplace",
+      "value": {
+        "marketplace_plugin_unique_identifier": "wyun100/lxmone_video_api:0.1.0"
+      }
+    }
+  ],
+  "workflow": {
+    "conversation_variables": [],
+    "environment_variables": [],
+    "features": {
+      "file_upload": {
+        "enabled": false
+      },
+      "opening_statement": "",
+      "retriever_resource": {
+        "enabled": false
+      },
+      "sensitive_word_avoidance": {
+        "enabled": false
+      },
+      "speech_to_text": {
+        "enabled": false
+      },
+      "suggested_questions": [],
+      "suggested_questions_after_answer": {
+        "enabled": false
+      },
+      "text_to_speech": {
+        "enabled": false
+      }
+    },
+    "graph": {
+      "nodes": [
+        {
+          "id": "start",
+          "type": "custom",
+          "position": {
+            "x": 30,
+            "y": 200
+          },
+          "positionAbsolute": {
+            "x": 30,
+            "y": 200
+          },
+          "width": 244,
+          "height": 140,
+          "sourcePosition": "right",
+          "targetPosition": "left",
+          "selected": false,
+          "data": {
+            "type": "start",
+            "title": "Video Shot Spec",
+            "desc": "",
+            "selected": false,
+            "variables": [
+              {
+                "variable": "prompt",
+                "label": "Visual & motion prompt",
+                "type": "paragraph",
+                "required": true,
+                "max_length": 2000,
+                "options": []
+              },
+              {
+                "variable": "reference_image_url",
+                "label": "Optional public HTTPS reference image URL",
+                "type": "text-input",
+                "required": false,
+                "max_length": 500,
+                "options": []
+              }
+            ]
+          }
+        },
+        {
+          "id": "generate_video",
+          "type": "custom",
+          "position": {
+            "x": 340,
+            "y": 200
+          },
+          "positionAbsolute": {
+            "x": 340,
+            "y": 200
+          },
+          "width": 244,
+          "height": 110,
+          "sourcePosition": "right",
+          "targetPosition": "left",
+          "selected": false,
+          "data": {
+            "type": "tool",
+            "title": "Generate Video (Seedance 2.6)",
+            "desc": "Calls wyun100/lxmone_video_api with idempotent submission and backoff polling",
+            "selected": false,
+            "provider_id": "wyun100/lxmone_video_api/lxmone_video_api",
+            "provider_name": "wyun100/lxmone_video_api/lxmone_video_api",
+            "provider_type": "builtin",
+            "plugin_id": "wyun100/lxmone_video_api",
+            "tool_name": "generate_video",
+            "tool_label": "Generate Video",
+            "tool_node_version": "2",
+            "tool_configurations": {
+              "model": "seedance-2.6",
+              "seconds": 5,
+              "resolution": "1080p",
+              "aspect_ratio": "16:9",
+              "generate_audio": true,
+              "wait_for_completion": true,
+              "max_wait_seconds": 180
+            },
+            "tool_parameters": {
+              "prompt": {
+                "type": "mixed",
+                "value": "{{#start.prompt#}}"
+              },
+              "reference_image_url": {
+                "type": "mixed",
+                "value": "{{#start.reference_image_url#}}"
+              }
+            },
+            "is_team_authorization": true
+          }
+        },
+        {
+          "id": "end",
+          "type": "custom",
+          "position": {
+            "x": 650,
+            "y": 200
+          },
+          "positionAbsolute": {
+            "x": 650,
+            "y": 200
+          },
+          "width": 244,
+          "height": 110,
+          "sourcePosition": "right",
+          "targetPosition": "left",
+          "selected": false,
+          "data": {
+            "type": "end",
+            "title": "Video Output",
+            "desc": "",
+            "selected": false,
+            "outputs": [
+              {
+                "variable": "video_result",
+                "value_type": "array[object]",
+                "value_selector": [
+                  "generate_video",
+                  "json"
+                ]
+              },
+              {
+                "variable": "summary",
+                "value_type": "string",
+                "value_selector": [
+                  "generate_video",
+                  "text"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "edges": [
+        {
+          "id": "start-source-generate_video-target",
+          "source": "start",
+          "sourceHandle": "source",
+          "target": "generate_video",
+          "targetHandle": "target",
+          "type": "custom",
+          "zIndex": 0,
+          "data": {
+            "sourceType": "start",
+            "targetType": "tool",
+            "isInIteration": false,
+            "isInLoop": false
+          }
+        },
+        {
+          "id": "generate_video-source-end-target",
+          "source": "generate_video",
+          "sourceHandle": "source",
+          "target": "end",
+          "targetHandle": "target",
+          "type": "custom",
+          "zIndex": 0,
+          "data": {
+            "sourceType": "tool",
+            "targetType": "end",
+            "isInIteration": false,
+            "isInLoop": false
+          }
+        }
+      ],
+      "viewport": {
+        "x": 0,
+        "y": 0,
+        "zoom": 0.8
+      }
+    }
+  }
+}
