@@ -199,6 +199,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | `slack-news-researcher.yml` | Slack 新闻调研 Agent。 |
 | `confluence-to-feishu.yml` | 将 Confluence 内容同步到飞书。 |
 | `小支付-DEMO.yml` | 工作流内接入收款能力的 Demo。 |
+| `lxmone-seedance-2-6-video-workflow.yml` | 调用官方 Dify Marketplace 插件 [wyun100/lxmone_video_api](https://marketplace.dify.ai/plugin/wyun100/lxmone_video_api) 生成 ByteDance Seedance 2.6（最高 4K）/ Wan 3.0 / Kling 4.5 / MiniMax H3 视频，支持幂等轮询防重复扣费。 |
 
 ## 来源
 
@@ -207,6 +208,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | 来源 | 许可证 | 说明 |
 | --- | --- | --- |
 | [Arcmira](https://arcmira.com) · [公开工作流](https://github.com/arcmira/integrations/tree/master/examples/dify-transcript-search) | [Apache-2.0](./DSLs/arcmira-transcript-search.LICENSE) | YouTube 字幕片段搜索，保留时间戳和来源 |
+| [lxmone.xyz](https://lxmone.xyz) · [dify-plugin-lxmone](https://github.com/wyun100/dify-plugin-lxmone) | [MIT](./DSLs/lxmone-seedance-2-6-video-workflow.LICENSE) | Seedance 2.6（4K）/ Wan 3.0 / MiniMax H3 视频生成工作流（配套官方 Dify Marketplace 插件） |
 | [svcvit/Awesome-Dify-Workflow](https://github.com/svcvit/Awesome-Dify-Workflow) | MIT | 社区最全的 Dify DSL 合集之一 |
 | [aws-samples/dify-aws-tool](https://github.com/aws-samples/dify-aws-tool) | MIT-0 | AWS 官方示例工作流 |
 | [ghostviper/dify-workflow](https://github.com/ghostviper/dify-workflow) | Apache-2.0 | 标题党 / 文章仿写等创作流 |
