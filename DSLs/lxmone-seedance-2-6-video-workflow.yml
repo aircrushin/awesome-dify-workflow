@@ -13,7 +13,7 @@
     {
       "type": "marketplace",
       "value": {
-        "marketplace_plugin_unique_identifier": "wyun100/lxmone_video_api:0.1.0"
+        "marketplace_plugin_unique_identifier": "wyun100/lxmone_video_api:0.1.0@23c11ab4bf4ace93d47f1c5242718b5dc380d711df24029d847c91aed0b15dc7"
       }
     }
   ],
@@ -114,13 +114,34 @@
             "tool_label": "Generate Video",
             "tool_node_version": "2",
             "tool_configurations": {
-              "model": "seedance-2.6",
-              "seconds": 5,
-              "resolution": "1080p",
-              "aspect_ratio": "16:9",
-              "generate_audio": true,
-              "wait_for_completion": true,
-              "max_wait_seconds": 180
+              "model": {
+                "type": "constant",
+                "value": "seedance-2.6"
+              },
+              "seconds": {
+                "type": "constant",
+                "value": 5
+              },
+              "resolution": {
+                "type": "constant",
+                "value": "1080p"
+              },
+              "aspect_ratio": {
+                "type": "constant",
+                "value": "16:9"
+              },
+              "generate_audio": {
+                "type": "constant",
+                "value": true
+              },
+              "wait_for_completion": {
+                "type": "constant",
+                "value": true
+              },
+              "max_wait_seconds": {
+                "type": "constant",
+                "value": 180
+              }
             },
             "tool_parameters": {
               "prompt": {
