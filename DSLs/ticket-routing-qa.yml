@@ -1,0 +1,635 @@
+kind: app
+version: 0.7.0
+app:
+  mode: workflow
+  name: Support ticket routing release QA
+  description: Compare expected and observed structural routing for a batch of test tickets, and check whether
+    missing results could change the pass decision.
+  icon: 🧾
+  icon_background: '#D5EDFF'
+  use_icon_as_answer_icon: false
+dependencies:
+- type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: roli-lpci/little_canary:0.1.0@60f8dc2d33b2f2f87be3c73f9c8c921ef53897ee72c7cb83cc92c68586657614
+- type: marketplace
+  value:
+    marketplace_plugin_unique_identifier: roli-lpci/evidence_review:0.1.0@233b4df8aa450f00c500d996de44f05a2f3c55b6ad3a05fa66e6bb3a38f4fda0
+workflow:
+  environment_variables: []
+  conversation_variables: []
+  features: {}
+  graph:
+    edges:
+    - id: inputs-source-parse-target
+      source: inputs
+      target: parse
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: start
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: parse-source-batch-target
+      source: parse
+      target: batch
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: iteration
+        isInIteration: false
+        isInLoop: false
+    - id: batch-source-tally-target
+      source: batch
+      target: tally
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: iteration
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: tally-source-coverage-target
+      source: tally
+      target: coverage
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: tool
+        isInIteration: false
+        isInLoop: false
+    - id: coverage-source-report-target
+      source: coverage
+      target: report
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: false
+        isInLoop: false
+    - id: report-source-results-target
+      source: report
+      target: results
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: code
+        targetType: end
+        isInIteration: false
+        isInLoop: false
+    - id: batch_start-source-read_case-target
+      source: batch_start
+      target: read_case
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+      data:
+        sourceType: iteration-start
+        targetType: code
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+    - id: read_case-source-screen-target
+      source: read_case
+      target: screen
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+      data:
+        sourceType: code
+        targetType: tool
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+    - id: screen-source-compare-target
+      source: screen
+      target: compare
+      sourceHandle: source
+      targetHandle: target
+      type: custom
+      zIndex: 1002
+      data:
+        sourceType: tool
+        targetType: code
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+    - id: coverage-fail-branch-blocked-target
+      source: coverage
+      target: blocked
+      sourceHandle: fail-branch
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        sourceType: tool
+        targetType: end
+        isInIteration: false
+        isInLoop: false
+    nodes:
+    - id: inputs
+      type: custom
+      position:
+        x: 20
+        y: 95
+      width: 244
+      height: 150
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: start
+        title: Ticket routing test cases
+        desc: ''
+        variables:
+        - variable: cases_json
+          label: Synthetic test cases in JSON
+          type: paragraph
+          required: true
+          max_length: 12000
+        - variable: target
+          label: Pass target (%)
+          type: number
+          required: true
+          max_length: 10
+    - id: parse
+      type: custom
+      position:
+        x: 318
+        y: 95
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Validate the case list
+        desc: ''
+        code_language: python3
+        code: |
+          import json
+
+          def main(cases_json: str, target: int) -> dict:
+              if type(target) not in (int, float) or not 1 <= target <= 100 or int(target) != target:
+                  raise ValueError("Enter a whole target from 1 to 100.")
+              try:
+                  cases = json.loads(cases_json)
+              except (TypeError, json.JSONDecodeError):
+                  raise ValueError("Enter a JSON list of cases.") from None
+              if not isinstance(cases, list) or not 1 <= len(cases) <= 20:
+                  raise ValueError("Enter between 1 and 20 cases.")
+              normalized = []
+              for index, case in enumerate(cases, start=1):
+                  if (not isinstance(case, dict) or set(case) != {"text", "expected"}
+                          or not isinstance(case["text"], str) or len(case["text"]) > 500
+                          or case["expected"] not in ("continue", "hold")):
+                      raise ValueError(f"Case {index} needs up to 500 characters of text and an expected route of continue or hold.")
+                  normalized.append({"index": index, "text": case["text"], "expected": case["expected"]})
+              return {"cases": normalized, "planned": len(normalized)}
+        variables:
+        - variable: cases_json
+          value_selector:
+          - inputs
+          - cases_json
+          value_type: string
+        - variable: target
+          value_selector:
+          - inputs
+          - target
+          value_type: number
+        outputs:
+          cases:
+            type: array[object]
+            children: null
+          planned:
+            type: number
+            children: null
+    - id: batch
+      type: custom
+      position:
+        x: 610
+        y: 72
+      width: 835
+      height: 225
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: iteration
+        title: Run each structural check
+        desc: ''
+        error_handle_mode: continue-on-error
+        flatten_output: false
+        is_parallel: false
+        parallel_nums: 1
+        iterator_input_type: array[object]
+        iterator_selector:
+        - parse
+        - cases
+        output_selector:
+        - compare
+        - case_result
+        output_type: array[object]
+        start_node_id: batch_start
+        width: 835
+        height: 225
+    - id: batch_start
+      type: custom-iteration-start
+      position:
+        x: 21
+        y: 69
+      width: 44
+      height: 48
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: iteration-start
+        title: ''
+        desc: ''
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+      parentId: batch
+      zIndex: 1002
+      draggable: false
+      selectable: false
+      positionAbsolute:
+        x: 631
+        y: 141
+    - id: read_case
+      type: custom
+      position:
+        x: 84
+        y: 60
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Read one test case
+        desc: ''
+        code_language: python3
+        code: |
+          def main(case: dict) -> dict:
+              return {"text": case["text"], "index": case["index"], "expected": case["expected"]}
+        variables:
+        - variable: case
+          value_selector:
+          - batch
+          - item
+          value_type: object
+        outputs:
+          text:
+            type: string
+            children: null
+          index:
+            type: number
+            children: null
+          expected:
+            type: string
+            children: null
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+      parentId: batch
+      zIndex: 1002
+      positionAbsolute:
+        x: 694
+        y: 132
+    - id: screen
+      type: custom
+      position:
+        x: 355
+        y: 60
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Screen ticket text
+        desc: ''
+        provider_id: roli-lpci/little_canary/little_canary
+        provider_name: roli-lpci/little_canary/little_canary
+        provider_type: builtin
+        plugin_id: roli-lpci/little_canary
+        plugin_unique_identifier: roli-lpci/little_canary:0.1.0@60f8dc2d33b2f2f87be3c73f9c8c921ef53897ee72c7cb83cc92c68586657614
+        tool_name: screen_text
+        tool_label: Screen ticket text
+        tool_configurations: {}
+        tool_node_version: '2'
+        tool_parameters:
+          text:
+            type: variable
+            value:
+            - read_case
+            - text
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+      parentId: batch
+      zIndex: 1002
+      positionAbsolute:
+        x: 965
+        y: 132
+    - id: compare
+      type: custom
+      position:
+        x: 630
+        y: 60
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Score the observed route
+        desc: ''
+        code_language: python3
+        code: |
+          def main(index: int, expected: str, blocked: bool) -> dict:
+              if type(blocked) is not bool:
+                  raise ValueError("The text check did not return a route.")
+              actual = "hold" if blocked else "continue"
+              return {"case_result": {"index": index, "actual": actual, "passed": expected == actual}}
+        variables:
+        - variable: index
+          value_selector:
+          - read_case
+          - index
+          value_type: number
+        - variable: expected
+          value_selector:
+          - read_case
+          - expected
+          value_type: string
+        - variable: blocked
+          value_selector:
+          - screen
+          - blocked
+          value_type: boolean
+        outputs:
+          case_result:
+            type: object
+            children: null
+        isInIteration: true
+        isInLoop: false
+        iteration_id: batch
+      parentId: batch
+      zIndex: 1002
+      positionAbsolute:
+        x: 1240
+        y: 132
+    - id: tally
+      type: custom
+      position:
+        x: 1530
+        y: 95
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Count passes and unscored cases
+        desc: ''
+        code_language: python3
+        code: |
+          def main(planned: int, results: list) -> dict:
+              if not isinstance(results, list):
+                  raise ValueError("The batch did not return a result list.")
+              observed = {}
+              for result in results:
+                  if result is None:
+                      continue
+                  if not isinstance(result, dict) or type(result.get("passed")) is not bool:
+                      raise ValueError("The batch returned an invalid result.")
+                  index = result.get("index")
+                  if (type(index) not in (int, float) or not 1 <= index <= planned
+                          or int(index) != index or index in observed):
+                      raise ValueError("The batch returned an unexpected case number.")
+                  observed[int(index)] = result["passed"]
+              return {
+                  "scored": len(observed),
+                  "passed": sum(observed.values()),
+                  "failed_cases": sorted(index for index, passed in observed.items() if not passed),
+                  "unscored_cases": sorted(set(range(1, planned + 1)).difference(observed)),
+              }
+        variables:
+        - variable: planned
+          value_selector:
+          - parse
+          - planned
+          value_type: number
+        - variable: results
+          value_selector:
+          - batch
+          - output
+          value_type: array[object]
+        outputs:
+          scored:
+            type: number
+            children: null
+          passed:
+            type: number
+            children: null
+          failed_cases:
+            type: array[number]
+            children: null
+          unscored_cases:
+            type: array[number]
+            children: null
+    - id: coverage
+      type: custom
+      position:
+        x: 1825
+        y: 95
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: tool
+        title: Assess missing-case bounds
+        desc: ''
+        provider_id: roli-lpci/evidence_review/evidence_review
+        provider_name: roli-lpci/evidence_review/evidence_review
+        provider_type: builtin
+        plugin_id: roli-lpci/evidence_review
+        plugin_unique_identifier: roli-lpci/evidence_review:0.1.0@233b4df8aa450f00c500d996de44f05a2f3c55b6ad3a05fa66e6bb3a38f4fda0
+        tool_name: assess_coverage
+        tool_label: Assess evaluation coverage
+        tool_configurations: {}
+        tool_node_version: '2'
+        error_strategy: fail-branch
+        tool_parameters:
+          expected_cases:
+            type: variable
+            value:
+            - parse
+            - planned
+          observed_cases:
+            type: variable
+            value:
+            - tally
+            - scored
+          observed_passes:
+            type: variable
+            value:
+            - tally
+            - passed
+          independent_source_available:
+            type: constant
+            value: false
+          failures_inspected:
+            type: constant
+            value: false
+    - id: report
+      type: custom
+      position:
+        x: 2115
+        y: 95
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: code
+        title: Compare with the pass target
+        desc: ''
+        code_language: python3
+        code: |
+          def main(planned, scored, passed, target, missing, bounds):
+              values = (planned, scored, passed, target, missing)
+              if not all(type(v) in (int, float) and 0 <= v <= 100000 and int(v) == v for v in values):
+                  return {"summary": "Input error. Use whole counts and a whole percentage."}
+              planned, scored, passed, target, missing = map(int, values)
+              if not (planned >= 1 and passed <= scored <= planned and 1 <= target <= 100):
+                  return {"summary": "Input error. Check counts and enter a target from 1 to 100."}
+              maximum = passed + missing
+              if (missing != planned - scored or not isinstance(bounds, dict)
+                      or abs(bounds["minimum"] - passed / planned) > 0.000001
+                      or abs(bounds["maximum"] - maximum / planned) > 0.000001):
+                  return {"summary": "Review required. The tool output conflicts with the inputs."}
+
+              required = (planned * target + 99) // 100
+              if passed >= required:
+                  outcome = "Target met"
+                  reason = f"The {passed} known passes already reach the {required} required."
+              elif maximum < required:
+                  outcome = "Target missed"
+                  reason = f"Even {maximum} passes would fall short of the {required} required."
+              else:
+                  outcome = "Unresolved"
+                  reason = f"At least {required - passed} of the {missing} missing results must pass."
+              return {"summary": (
+                  f"{outcome} at {target}%. {reason}\n"
+                  f"{scored} of {planned} cases scored. Possible pass rate across all cases "
+                  f"(rounded): {bounds['minimum']:.4%} to {bounds['maximum']:.4%}.\n"
+                  "Assumes equally weighted pass/fail cases. Check the case list, failures "
+                  "and missing results before a release decision."
+              )}
+        variables:
+        - variable: planned
+          value_selector:
+          - parse
+          - planned
+          value_type: number
+        - variable: scored
+          value_selector:
+          - tally
+          - scored
+          value_type: number
+        - variable: passed
+          value_selector:
+          - tally
+          - passed
+          value_type: number
+        - variable: target
+          value_selector:
+          - inputs
+          - target
+          value_type: number
+        - variable: missing
+          value_selector:
+          - coverage
+          - missing_cases
+          value_type: number
+        - variable: bounds
+          value_selector:
+          - coverage
+          - pass_rate_bounds
+          value_type: object
+        outputs:
+          summary:
+            type: string
+            children: null
+    - id: results
+      type: custom
+      position:
+        x: 2425
+        y: 95
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: end
+        title: Read the QA results
+        desc: ''
+        outputs:
+        - variable: decision
+          value_selector:
+          - report
+          - summary
+          value_type: string
+        - variable: failed_cases
+          value_selector:
+          - tally
+          - failed_cases
+          value_type: array[number]
+        - variable: unscored_cases
+          value_selector:
+          - tally
+          - unscored_cases
+          value_type: array[number]
+    - id: blocked
+      type: custom
+      position:
+        x: 2125
+        y: 345
+      width: 244
+      height: 100
+      sourcePosition: right
+      targetPosition: left
+      data:
+        type: end
+        title: Stop if coverage assessment fails
+        desc: ''
+        outputs:
+        - variable: assessment_error
+          value_selector:
+          - coverage
+          - error_message
+          value_type: string
+    viewport:
+      x: 10
+      y: 30
+      zoom: 0.68

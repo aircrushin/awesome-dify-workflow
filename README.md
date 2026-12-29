@@ -2,7 +2,7 @@
 
 分享高质量的 Dify 工作流，通过一个 DSL 文件即可导入使用。
 
-当前仓库收录 **75** 个可导入 DSL，主要来自开源社区高星项目与官方 AWS 示例。建议使用 **Dify 0.13.0+** 导入；含 Agent / MCP 节点的流程请尽量用最新版 Dify。
+当前仓库收录 **76** 个可导入 DSL，主要来自开源社区高星项目与官方 AWS 示例。建议使用 **Dify 0.13.0+** 导入；含 Agent / MCP 节点的流程请尽量用最新版 Dify。
 
 导入方式：Dify 控制台 → 创建应用 → 导入 DSL 文件。导入后按需替换模型、工具授权和 API Key。
 
@@ -199,6 +199,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | `slack-news-researcher.yml` | Slack 新闻调研 Agent。 |
 | `confluence-to-feishu.yml` | 将 Confluence 内容同步到飞书。 |
 | `小支付-DEMO.yml` | 工作流内接入收款能力的 Demo。 |
+| [客服工单路由发布前检查](./DSLs/ticket-routing-qa.yml) | 用合成工单批量核对 `continue`（继续）和 `hold`（暂缓处理）两种路由，分别列出路由不符和未评分的用例，并判断未评分用例是否可能影响达标结论。需安装 Little Canary 和 Evidence Review 插件（均为 `0.1.0`），无需模型或 API 密钥。已在 Dify CE `1.14.0`、`1.20.0`、`1.21.0` 验证，`1.14.0` 导入时需确认版本提示。[导入步骤与样例](https://github.com/hermes-labs-ai/.github/tree/main/examples/dify-ticket-routing-qa#import-and-run) |
 
 ## 来源
 
@@ -207,6 +208,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | 来源 | 许可证 | 说明 |
 | --- | --- | --- |
 | [Arcmira](https://arcmira.com) · [公开工作流](https://github.com/arcmira/integrations/tree/master/examples/dify-transcript-search) | [Apache-2.0](./DSLs/arcmira-transcript-search.LICENSE) | YouTube 字幕片段搜索，保留时间戳和来源 |
+| [Hermes Labs](https://github.com/hermes-labs-ai) · [公开工作流](https://github.com/hermes-labs-ai/.github/tree/main/examples/dify-ticket-routing-qa) | [MIT](./DSLs/ticket-routing-qa.LICENSE) | 客服工单路由发布前检查 |
 | [svcvit/Awesome-Dify-Workflow](https://github.com/svcvit/Awesome-Dify-Workflow) | MIT | 社区最全的 Dify DSL 合集之一 |
 | [aws-samples/dify-aws-tool](https://github.com/aws-samples/dify-aws-tool) | MIT-0 | AWS 官方示例工作流 |
 | [ghostviper/dify-workflow](https://github.com/ghostviper/dify-workflow) | Apache-2.0 | 标题党 / 文章仿写等创作流 |
