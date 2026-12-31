@@ -1,0 +1,299 @@
+app:
+  name: How many workers will my reports need?
+  mode: workflow
+  description: Replay a batch in arrival order. Check whether it needs more workers or a shorter job.
+  icon_type: emoji
+  icon: ⏱️
+  icon_background: '#E0F2FE'
+  use_icon_as_answer_icon: false
+dependencies: []
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: ''
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    suggested_questions: []
+    suggested_questions_after_answer:
+      enabled: false
+    text_to_speech:
+      enabled: false
+  graph:
+    nodes:
+    - id: '1'
+      type: custom
+      position:
+        x: 80
+        y: 170
+      positionAbsolute:
+        x: 80
+        y: 170
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 100
+      selected: false
+      data:
+        title: Report timings
+        type: start
+        desc: Try six reports with a 60-second deadline.
+        selected: false
+        variables:
+        - variable: trace
+          label: Queue timings (JSON)
+          type: paragraph
+          required: true
+          options: []
+          max_length: 8192
+          default: '{"source":"example","deadlineMs":60000,"maxWorkers":4}'
+    - id: '2'
+      type: custom
+      position:
+        x: 395
+        y: 170
+      positionAbsolute:
+        x: 395
+        y: 170
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 100
+      selected: false
+      data:
+        title: Compare worker counts
+        type: code
+        desc: Simulate one queue in arrival order.
+        selected: false
+        code_language: python3
+        code: |
+          """Replay the same FIFO queue as examples/worker-planner/plan.mjs, offline."""
+
+          import json
+          from heapq import heapreplace
+
+          _DAY_MS = 86_400_000
+          _EXAMPLE = (
+              (0, 45_000), (0, 30_000), (0, 18_000),
+              (5_000, 12_000), (10_000, 10_000), (10_000, 15_000),
+          )
+
+
+          def _unique_object(pairs):
+              obj = dict(pairs)
+              if len(obj) != len(pairs):
+                  raise ValueError
+              return obj
+
+
+          def _reject_constant(_):
+              raise ValueError
+
+
+          def _integer(value, low, high):
+              # Like Number.isSafeInteger, accept 1.0 and 1e0 but never true.
+              if type(value) not in (int, float) or not low <= value <= high or value != int(value):
+                  raise ValueError
+              return int(value)
+
+
+          def _read(raw):
+              if not isinstance(raw, str) or len(raw) > 8192:
+                  raise ValueError
+              data = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_reject_constant)
+              if not isinstance(data, dict) or data.get("source") not in ("example", "timings"):
+                  raise ValueError
+              source = data["source"]
+              keys = {"source", "deadlineMs", "maxWorkers"}
+              if source == "timings":
+                  keys.add("jobs")
+              if data.keys() != keys:
+                  raise ValueError
+
+              deadline = _integer(data["deadlineMs"], 1, _DAY_MS)
+              workers = _integer(data["maxWorkers"], 1, 64)
+              if source == "example":
+                  return source, deadline, workers, _EXAMPLE
+
+              jobs = data["jobs"]
+              if not isinstance(jobs, list) or not 1 <= len(jobs) <= 128:
+                  raise ValueError
+              rows = []
+              arrival = 0
+              for job in jobs:
+                  if not isinstance(job, dict) or job.keys() != {"arrivalMs", "runMs"}:
+                      raise ValueError
+                  arrival = _integer(job["arrivalMs"], arrival, _DAY_MS)
+                  rows.append((arrival, _integer(job["runMs"], 1, _DAY_MS)))
+              return source, deadline, workers, rows
+
+
+          def _compare(rows, slots, deadline):
+              # The heap root is the earliest time a worker becomes available.
+              free_at = [0] * slots
+              waits, totals = [], []
+              for arrival, run in rows:
+                  start = max(arrival, free_at[0])
+                  heapreplace(free_at, start + run)
+                  waits.append(start - arrival)
+                  totals.append(start + run - arrival)
+
+              waits.sort()
+              totals.sort()
+              p95 = (95 * len(rows) + 99) // 100 - 1  # nearest rank, zero-based
+              return {
+                  "slots": slots,
+                  "late": sum(total > deadline for total in totals),
+                  "p95WaitMs": waits[p95],
+                  "p95TotalMs": totals[p95],
+                  "maxWaitMs": waits[-1],
+                  "maxTotalMs": totals[-1],
+                  "lastFinishMs": max(free_at),
+              }
+
+
+          def plan_json(raw: str) -> dict:
+              """Compare one through maxWorkers slots without returning individual timings."""
+              try:
+                  source, deadline, workers, rows = _read(raw)
+              except (ValueError, RecursionError):
+                  raise ValueError("Invalid worker planner input.") from None
+
+              comparisons = [_compare(rows, slots, deadline) for slots in range(1, workers + 1)]
+              return {
+                  "source": source,
+                  "deadlineMs": deadline,
+                  "maxWorkers": workers,
+                  "count": len(rows),
+                  "lateEvenWithoutWaiting": sum(run > deadline for _, run in rows),
+                  "firstOnTimeSlots": next((row["slots"] for row in comparisons if not row["late"]), None),
+                  "comparisons": comparisons,
+              }
+
+
+          def explain(result):
+              first = result["firstOnTimeSlots"]
+              slow = result["lateEvenWithoutWaiting"]
+              row = result["comparisons"][(first or result["maxWorkers"]) - 1]
+              workers = "worker" if row["slots"] == 1 else "workers"
+              if first is not None:
+                  decision = "fits"
+                  advice = f"The smallest worker count that meets every deadline in this replay is {first}."
+              elif slow:
+                  decision = "shorten_job"
+                  advice = f"Even without waiting, {slow} of {result['count']} took longer than the deadline. Shorten those jobs first."
+              else:
+                  decision = "add_workers"
+                  advice = "Each job fits on its own. Try a larger pool or spread out arrivals."
+              return decision, (
+                  f"{advice} With {row['slots']} {workers}, {row['late']} of {result['count']} "
+                  f"missed the {result['deadlineMs']} ms deadline. The longest wait was {row['maxWaitMs']} ms. "
+                  f"The longest time from arrival to finish was {row['maxTotalMs']} ms. "
+                  "This estimate assumes equal speeds and excludes startup, retries and contention."
+              )
+
+          def evaluate(trace):
+              """Return the workflow branch, JSON tool result and human explanation."""
+              try:
+                  result = plan_json(trace)
+              except ValueError:
+                  return "invalid", {"error": "invalid_trace"}, (
+                      'Use up to 8192 characters of JSON. Try '
+                      '{"source":"example","deadlineMs":60000,"maxWorkers":4}. '
+                      'Only "timings" takes jobs. Give each job an arrivalMs and a positive runMs '
+                      'in whole milliseconds. Keep the jobs in arrival order.'
+                  )
+              decision, text = explain(result)
+              return decision, result, text
+
+
+          def main(trace: str) -> dict:
+              decision, result, text = evaluate(trace)
+              # Zero means no tested pool met every deadline. Check decision before using this number.
+              return {"decision": decision, "minimum_workers": result.get("firstOnTimeSlots") or 0, "summary": text}
+        variables:
+        - variable: trace
+          value_selector:
+          - '1'
+          - trace
+        outputs:
+          decision:
+            type: string
+            children: null
+          minimum_workers:
+            type: number
+            children: null
+          summary:
+            type: string
+            children: null
+    - id: '3'
+      type: custom
+      position:
+        x: 710
+        y: 170
+      positionAbsolute:
+        x: 710
+        y: 170
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 100
+      selected: false
+      data:
+        title: Read the estimate
+        type: end
+        desc: Check the decision before using the worker count.
+        selected: false
+        outputs:
+        - variable: decision
+          value_selector:
+          - '2'
+          - decision
+          value_type: string
+        - variable: minimum_workers
+          value_selector:
+          - '2'
+          - minimum_workers
+          value_type: number
+        - variable: summary
+          value_selector:
+          - '2'
+          - summary
+          value_type: string
+    edges:
+    - id: 1-source-2-target
+      type: custom
+      source: '1'
+      target: '2'
+      sourceHandle: source
+      targetHandle: target
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+      zIndex: 0
+    - id: 2-source-3-target
+      type: custom
+      source: '2'
+      target: '3'
+      sourceHandle: source
+      targetHandle: target
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: end
+      zIndex: 0
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.85
