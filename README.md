@@ -2,7 +2,7 @@
 
 分享高质量的 Dify 工作流，通过一个 DSL 文件即可导入使用。
 
-当前仓库收录 **76** 个可导入 DSL，主要来自开源社区高星项目与官方 AWS 示例。建议使用 **Dify 0.13.0+** 导入；含 Agent / MCP 节点的流程请尽量用最新版 Dify。
+当前仓库收录 **77** 个可导入 DSL，主要来自开源社区高星项目与官方 AWS 示例。建议使用 **Dify 0.13.0+** 导入；含 Agent / MCP 节点的流程请尽量用最新版 Dify。
 
 导入方式：Dify 控制台 → 创建应用 → 导入 DSL 文件。导入后按需替换模型、工具授权和 API Key。
 
@@ -165,6 +165,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | `code_interpreter_demo.yml` | 代码解释器 / 沙箱执行示例。 |
 | `腾讯云SubtitleInfo.yml` | 代码节点示例：腾讯云字幕授权信息加密与请求。 |
 | `eks_upgrade_planning.yml` | EKS 升级规划助手，适合基础设施变更评估。 |
+| [批量报表并发估算](./DSLs/plan-workers.yml) | 根据报表请求的到达时间和处理时长，估算按时完成所有报表至少需要几个工作进程。可区分排队过久和单个任务耗时过长。无需模型、插件或 API 密钥。 |
 
 ## 聊天与记忆
 
@@ -209,6 +210,7 @@ DeepSeek R1 和 Gemini 2.0 的结合，实现更好的思考过程和更优质�
 | --- | --- | --- |
 | [Arcmira](https://arcmira.com) · [公开工作流](https://github.com/arcmira/integrations/tree/master/examples/dify-transcript-search) | [Apache-2.0](./DSLs/arcmira-transcript-search.LICENSE) | YouTube 字幕片段搜索，保留时间戳和来源 |
 | [Hermes Labs](https://github.com/hermes-labs-ai) · [公开工作流](https://github.com/hermes-labs-ai/.github/tree/main/examples/dify-ticket-routing-qa) | [MIT](./DSLs/ticket-routing-qa.LICENSE) | 客服工单路由发布前检查 |
+| [Primitive Systems · 公开工作流](https://github.com/primitivesystemsdev/examples/tree/f59b282d005b58afa67a73714960697d5b918018/examples/dify) | [MIT](./DSLs/plan-workers.LICENSE) | 批量报表并发估算 |
 | [svcvit/Awesome-Dify-Workflow](https://github.com/svcvit/Awesome-Dify-Workflow) | MIT | 社区最全的 Dify DSL 合集之一 |
 | [aws-samples/dify-aws-tool](https://github.com/aws-samples/dify-aws-tool) | MIT-0 | AWS 官方示例工作流 |
 | [ghostviper/dify-workflow](https://github.com/ghostviper/dify-workflow) | Apache-2.0 | 标题党 / 文章仿写等创作流 |
